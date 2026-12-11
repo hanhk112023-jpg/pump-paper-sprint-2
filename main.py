@@ -120,10 +120,13 @@ def on_batch(state, batch):
         if MIN_RUNUP <= runup <= MAX_RUNUP:
             candidates.append((runup, mint))
     candidates.sort(reverse=True)
-    for _runup, mint in candidates:
+    for runup, mint in candidates:
         if slots <= 0 or len(orders) >= caps["max_orders_per_batch"]:
             break
-        amount = min(STAKE, state.max_buy_lamports(mint))
+        # Size by conviction: a 3x+ proven run-up earns the full stake,
+        # a marginal 1.6x entry starts at two thirds of it.
+        stake = STAKE if runup >= 3.0 else 2 * STAKE // 3
+        amount = min(stake, state.max_buy_lamports(mint))
         if amount < SOL // 100 or free < amount + tx:
             continue
         orders.append({
